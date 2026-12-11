@@ -1,5 +1,6 @@
 name: CI
 
+# The repository uses SHA-256 object names.
 on:
   push:
     branches: [main]
@@ -14,7 +15,13 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out (by hand; actions/checkout can't fetch SHA-256 repositories)
+        shell: bash
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin https://github.com/${{ github.repository }}
+          git fetch -q --depth 1 origin ${{ github.sha }}
+          git checkout -q FETCH_HEAD
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -25,7 +32,13 @@ jobs:
     name: GnuCOBOL and cobol2rust oracles
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out (by hand; actions/checkout can't fetch SHA-256 repositories)
+        shell: bash
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin https://github.com/${{ github.repository }}
+          git fetch -q --depth 1 origin ${{ github.sha }}
+          git checkout -q FETCH_HEAD
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
