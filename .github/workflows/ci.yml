@@ -1,6 +1,7 @@
 name: CI
 
-# The repository uses SHA-256 object names.
+# The repository uses SHA-256 object names; the shared job checks out with
+# actions/checkout v6, which handles them.
 on:
   push:
     branches: [main]
@@ -8,62 +9,43 @@ on:
 
 jobs:
   unit:
-    name: unit tests (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - name: Check out (by hand; actions/checkout can't fetch SHA-256 repositories)
-        shell: bash
-        run: |
-          git init -q --object-format=sha256 .
-          git remote add origin https://github.com/${{ github.repository }}
-          git fetch -q --depth 1 origin ${{ github.sha }}
-          git checkout -q FETCH_HEAD
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Unit tests (GnuCOBOL tests skip themselves here)
-        run: python -m unittest discover -s tests -v
+    uses: cobolverse/.github/.github/workflows/cobol-ci.yml@shared-ci
+    with:
+      name: unit tests (${{ matrix.os }})
+      runs-on: ${{ matrix.os }}
+      python: "3.12"
+      # GnuCOBOL tests skip themselves here
+      run: python -m unittest discover -s tests -v
 
   fuzz:
-    name: GnuCOBOL and cobol2rust oracles
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out (by hand; actions/checkout can't fetch SHA-256 repositories)
-        shell: bash
-        run: |
-          git init -q --object-format=sha256 .
-          git remote add origin https://github.com/${{ github.repository }}
-          git fetch -q --depth 1 origin ${{ github.sha }}
-          git checkout -q FETCH_HEAD
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Install GnuCOBOL
-        run: sudo apt-get update && sudo apt-get install -y gnucobol
-      - name: Unit tests, including the GnuCOBOL round trips
-        run: python -m unittest discover -s tests -v
-      - name: Fetch the generators and the second oracle
-        run: |
-          for r in crustsmith cobsmith cobreduce cobol2rust; do
-            git clone --depth 1 https://github.com/cobolverse/$r ../$r
-          done
-          cargo build --release --manifest-path ../crustsmith/Cargo.toml
-      - name: crustsmith programs with planted unused data (GnuCOBOL)
-        run: python fuzz.py --gen ../crustsmith/target/release/crustsmith --seeds 300
-      - name: cobsmith programs with planted unused data (GnuCOBOL)
-        run: python fuzz.py --gen ../cobsmith/cobsmith.py --seeds 200
-      - name: cobsmith programs, GnuCOBOL and cobol2rust through cobdiff
-        env:
-          COBOL2RUST: ${{ github.workspace }}/../cobol2rust/cobol2rust.py
-        run: python fuzz.py --gen ../cobsmith/cobsmith.py --seeds 100 --start 1000 --plant lite --rust
-      - name: Keep failing programs
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: fuzz-failures
-          path: fuzz-failures/
+    uses: cobolverse/.github/.github/workflows/cobol-ci.yml@shared-ci
+    with:
+      name: GnuCOBOL and cobol2rust oracles
+      gnucobol: true
+      python: "3.12"
+      rust: stable
+      # the generators and the second oracle
+      tools: crustsmith cobsmith cobreduce cobol2rust
+      tools-build: crustsmith
+      run: |
+        echo "::group::Unit tests, including the GnuCOBOL round trips"
+        python -m unittest discover -s tests -v
+        echo "::endgroup::"
+        echo "::group::crustsmith programs with planted unused data (GnuCOBOL)"
+        python fuzz.py --gen ../crustsmith/target/release/crustsmith --seeds 300
+        echo "::endgroup::"
+        echo "::group::cobsmith programs with planted unused data (GnuCOBOL)"
+        python fuzz.py --gen ../cobsmith/cobsmith.py --seeds 200
+        echo "::endgroup::"
+        echo "::group::cobsmith programs, GnuCOBOL and cobol2rust through cobdiff"
+        COBOL2RUST="$GITHUB_WORKSPACE/../cobol2rust/cobol2rust.py" \
+          python fuzz.py --gen ../cobsmith/cobsmith.py --seeds 100 --start 1000 --plant lite --rust
+        echo "::endgroup::"
+      # keep failing programs
+      artifact-name: fuzz-failures
+      artifact-path: fuzz-failures/
+      artifact-if: failure
