@@ -50,7 +50,7 @@ jobs:
       - name: Fetch the generators and the second oracle
         run: |
           for r in crustsmith cobsmith cobreduce cobol2rust; do
-            git clone --depth 1 https://github.com/iladin/$r ../$r
+            git clone --depth 1 https://github.com/cobolverse/$r ../$r
           done
           cargo build --release --manifest-path ../crustsmith/Cargo.toml
       - name: crustsmith programs with planted unused data (GnuCOBOL)

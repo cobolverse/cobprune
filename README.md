@@ -125,16 +125,16 @@ so the report carries a note and `--apply` refuses unless you pass `--force`.
 ## How it was checked
 
 `fuzz.py` generates programs with
-[crustsmith](https://github.com/iladin/crustsmith) or
-[cobsmith](https://github.com/iladin/cobsmith), plants extra unused data of
+[crustsmith](https://github.com/cobolverse/crustsmith) or
+[cobsmith](https://github.com/cobolverse/cobsmith), plants extra unused data of
 every shape above in them (whole records, 77s, 78s, 88s, `RENAMES`,
 `REDEFINES` pairs, `INDEXED BY` tables, `DEPENDING ON` chains, unused fields
 inside live records), prunes them, and compares old and new:
 
 - under GnuCOBOL: stdout, exit status and files written must match, and the
   pruned program must compile;
-- under [cobol2rust](https://github.com/iladin/cobol2rust), through
-  `cobdiff.classify` from [cobreduce](https://github.com/iladin/cobreduce):
+- under [cobol2rust](https://github.com/cobolverse/cobol2rust), through
+  `cobdiff.classify` from [cobreduce](https://github.com/cobolverse/cobreduce):
   the cobdiff verdict must not change, and the Rust program's output must match.
 
 ```console
