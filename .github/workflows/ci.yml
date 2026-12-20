@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-    uses: cobolverse/.github/.github/workflows/cobol-ci.yml@shared-ci
+    uses: cobolverse/.github/.github/workflows/cobol-ci.yml@main
     with:
       name: unit tests (${{ matrix.os }})
       runs-on: ${{ matrix.os }}
@@ -22,7 +22,7 @@ jobs:
       run: python -m unittest discover -s tests -v
 
   fuzz:
-    uses: cobolverse/.github/.github/workflows/cobol-ci.yml@shared-ci
+    uses: cobolverse/.github/.github/workflows/cobol-ci.yml@main
     with:
       name: GnuCOBOL and cobol2rust oracles
       gnucobol: true
