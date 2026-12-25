@@ -24,7 +24,14 @@ jobs:
     name: package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # This repository uses SHA-256 object names, which actions/checkout@v4
+      # can't fetch, so check out with plain git (as pages.yml does).
+      - name: Check out
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}"
+          git fetch -q --depth 1 origin "${GITHUB_SHA}"
+          git checkout -q --detach FETCH_HEAD
 
       - uses: actions/setup-python@v5
         with:
